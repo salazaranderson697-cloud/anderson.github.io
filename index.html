@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Ábreme ♡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600;1,700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-top: #ffeef4;
+    --bg-mid: #ffdbe8;
+    --bg-bot: #ffc5da;
+    --paper: #fff9fb;
+    --paper-shade: #ffe8f0;
+    --rose-main: #ff7aa8;
+    --rose-dark: #d94b7d;
+    --rose-deep: #9e2a54;
+    --ink: #5c1d36;
+    --ink-soft: #8a3a59;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: linear-gradient(165deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+    font-family: 'Silkscreen', monospace;
+    color: var(--ink);
+  }
+
+  canvas#bgCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .stage {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  /* ===================== SOBRE INICIAL ===================== */
+  .envelope-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: opacity 0.45s ease, transform 0.45s ease;
+    will-change: transform, opacity;
+  }
+
+  .envelope-wrapper.hidden {
+    opacity: 0;
+    transform: scale(0.86) translateY(-18px);
+    pointer-events: none;
+    position: absolute;
+  }
+
+  .envelope-float {
+    animation: gentleWobble 2.8s ease-in-out infinite;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  @keyframes gentleWobble {
+    0%, 100% {
+      transform: translateY(0px) rotate(-2deg);
+    }
+    50% {
+      transform: translateY(-9px) rotate(2deg);
+    }
+  }
+
+  canvas#envelopeCanvas {
+    width: min(310px, 82vw);
+    height: auto;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    filter: drop-shadow(0 12px 0 rgba(217, 75, 125, 0.18)) drop-shadow(0 18px 24px rgba(158, 42, 84, 0.16));
+  }
+
+  .open-tag {
+    margin-top: 14px;
+    background: #fff5f9;
+    border: 4px solid var(--rose-dark);
+    box-shadow:
+      0 4px 0 var(--rose-dark),
+      0 8px 18px rgba(158, 42, 84, 0.2);
+    padding: 9px 22px;
+    font-size: clamp(14px, 4.2vw, 18px);
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--rose-deep);
+    position: relative;
+    animation: tagPulse 1.6s ease-in-out infinite;
+  }
+
+  .open-tag::before,
+  .open-tag::after {
+    content: "♥";
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--rose-main);
+    font-size: 13px;
+  }
+  .open-tag::before { left: 8px; }
+  .open-tag::after { right: 8px; }
+
+  @keyframes tagPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+
+  /* ===================== CARTA DESPLEGADA ===================== */
+  .letter-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.84) translateY(28px);
+    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .letter-screen.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1) translateY(0);
+  }
+
+  .letter-card {
+    position: relative;
+    width: min(440px, 92vw);
+    background: linear-gradient(180deg, #fffcfd 0%, var(--paper) 65%, var(--paper-shade) 100%);
+    border: 4px solid var(--rose-dark);
+    box-shadow:
+      inset 0 0 0 4px #ffd6e6,
+      0 8px 0 var(--rose-dark),
+      0 22px 45px rgba(130, 32, 68, 0.24);
+    padding: clamp(34px, 7vw, 48px) clamp(22px, 6vw, 34px) clamp(32px, 6.5vw, 44px);
+    text-align: center;
+  }
+
+  /* Lazos pixelados en las 4 esquinas */
+  .corner-bow {
+    position: absolute;
+    width: clamp(46px, 12vw, 60px);
+    height: clamp(36px, 9.5vw, 48px);
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 0 rgba(158, 42, 84, 0.18));
+  }
+  .bow-tl { top: -18px; left: -16px; transform: rotate(-16deg); animation: bowSwingL 3.2s ease-in-out infinite; }
+  .bow-tr { top: -18px; right: -16px; transform: rotate(16deg); animation: bowSwingR 3.2s ease-in-out infinite; }
+  .bow-bl { bottom: -16px; left: -16px; transform: rotate(-12deg); animation: bowSwingL 3.5s ease-in-out infinite; }
+  .bow-br { bottom: -16px; right: -16px; transform: rotate(12deg); animation: bowSwingR 3.5s ease-in-out infinite; }
+
+  @keyframes bowSwingL {
+    0%, 100% { transform: rotate(-16deg) scale(1); }
+    50% { transform: rotate(-10deg) scale(1.05); }
+  }
+  @keyframes bowSwingR {
+    0%, 100% { transform: rotate(16deg) scale(1); }
+    50% { transform: rotate(10deg) scale(1.05); }
+  }
+
+  /* Gatito superior asomándose */
+  .top-cat-wrap {
+    position: absolute;
+    top: -46px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: clamp(66px, 17vw, 82px);
+    height: clamp(50px, 13vw, 62px);
+    pointer-events: none;
+  }
+
+  .top-cat-wrap canvas {
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    filter: drop-shadow(0 3px 0 rgba(158, 42, 84, 0.14));
+  }
+
+  /* Borde punteado interno romántico */
+  .letter-inner {
+    border: 2px dashed rgba(217, 75, 125, 0.45);
+    padding: clamp(18px, 4.5vw, 26px) clamp(12px, 3.5vw, 18px);
+    position: relative;
+  }
+
+  .letter-header-hearts {
+    font-size: 13px;
+    color: var(--rose-main);
+    letter-spacing: 6px;
+    margin-bottom: 10px;
+  }
+
+  /* Mensaje Serif elegante */
+  .romantic-message {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: clamp(23px, 6.3vw, 31px);
+    line-height: 1.34;
+    color: var(--ink);
+    min-height: 145px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    text-shadow:
+      0 2px 12px rgba(255, 122, 168, 0.35),
+      0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .char-reveal {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+    transition: opacity 0.26s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), text-shadow 0.6s ease;
+    white-space: pre;
+  }
+
+  .char-reveal.visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    text-shadow:
+      0 0 14px rgba(255, 115, 165, 0.55),
+      0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .sparkle-burst {
+    position: absolute;
+    pointer-events: none;
+    font-size: 14px;
+    color: #ff5c96;
+    animation: popSparkle 0.75s ease-out forwards;
+  }
+
+  @keyframes popSparkle {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4) rotate(0deg); }
+    100% { opacity: 0; transform: translate(-50%, -115%) scale(1.35) rotate(25deg); }
+  }
+
+  /* Fila de gatitos lindos en la parte inferior de la carta */
+  .bottom-cats-row {
+    margin-top: 14px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 4px;
+  }
+
+  .bottom-cats-row canvas {
+    width: clamp(68px, 18vw, 86px);
+    height: clamp(54px, 14vw, 68px);
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+
+  .bottom-cats-row canvas:active {
+    transform: scale(1.12);
+  }
+
+  .mini-note {
+    font-size: 9px;
+    color: var(--ink-soft);
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+    opacity: 0.85;
+  }
+
+  /* Controles inferiores */
+  .actions-bar {
+    margin-top: 16px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .pixel-btn {
+    font-family: 'Silkscreen', monospace;
+    font-size: 11px;
+    padding: 9px 14px;
+    background: #fff6fa;
+    color: var(--rose-deep);
+    border: 3px solid var(--rose-dark);
+    box-shadow: 0 4px 0 var(--rose-dark);
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.2s ease;
+  }
+
+  .pixel-btn:hover {
+    background: #ffe6f0;
+  }
+
+  .pixel-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--rose-dark);
+  }
+</style>
+</head>
+<body>
+  <canvas id="bgCanvas"></canvas>
+
+  <main class="stage">
+    <!-- PANTALLA INICIAL: CARTA PIXELADA ROSADA -->
+    <div class="envelope-wrapper" id="envelopeWrapper" role="button" tabindex="0" aria-label="Ábreme">
+      <div class="envelope-float">
+        <canvas id="envelopeCanvas" width="120" height="92"></canvas>
+        <div class="open-tag" id="openButton">Ábreme</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- CARTA DESPLEGADA -->
+  <section class="letter-screen" id="letterScreen" aria-live="polite">
+    <article class="letter-card" id="letterCard">
+      <canvas class="corner-bow bow-tl" id="bowTL" width="24" height="20"></canvas>
+      <canvas class="corner-bow bow-tr" id="bowTR" width="24" height="20"></canvas>
+      <canvas class="corner-bow bow-bl" id="bowBL" width="24" height="20"></canvas>
+      <canvas class="corner-bow bow-br" id="bowBR" width="24" height="20"></canvas>
+
+      <div class="top-cat-wrap">
+        <canvas id="topCatCanvas" width="32" height="24"></canvas>
+      </div>
+
+      <div class="letter-inner">
+        <div class="letter-header-hearts">♥ ♡ ♥</div>
+        <p class="romantic-message" id="romanticMessage"></p>
+      </div>
+
+      <div class="bottom-cats-row">
+        <canvas id="leftCatCanvas" width="34" height="26" title="Toca al gatito"></canvas>
+        <div class="mini-note">toca los gatitos ♥</div>
+        <canvas id="rightCatCanvas" width="34" height="26" title="Toca al gatito"></canvas>
+      </div>
+    </article>
+
+    <div class="actions-bar">
+      <button class="pixel-btn" id="heartsBtn" type="button">♥ más corazones</button>
+      <button class="pixel-btn" id="replayBtn" type="button">↺ volver a abrir</button>
+    </div>
+  </section>
+
+<script>
+(function() {
+  const bgCanvas = document.getElementById('bgCanvas');
+  const bgCtx = bgCanvas.getContext('2d');
+
+  const envelopeWrapper = document.getElementById('envelopeWrapper');
+  const openButton = document.getElementById('openButton');
+  const envelopeCanvas = document.getElementById('envelopeCanvas');
+  const envCtx = envelopeCanvas.getContext('2d');
+
+  const letterScreen = document.getElementById('letterScreen');
+  const romanticMessageEl = document.getElementById('romanticMessage');
+  const letterCard = document.getElementById('letterCard');
+  const heartsBtn = document.getElementById('heartsBtn');
+  const replayBtn = document.getElementById('replayBtn');
+
+  const topCatCanvas = document.getElementById('topCatCanvas');
+  const leftCatCanvas = document.getElementById('leftCatCanvas');
+  const rightCatCanvas = document.getElementById('rightCatCanvas');
+
+  const MESSAGE_TEXT = "Quiero que sepas que te pienso 24 horas al día, 1440 minutos y 86400 segundos";
+
+  let width = 0, height = 0;
+  let floatingHearts = [];
+  let isOpened = false;
+  let flapProgress = 0; // 0 cerrado -> 1 abierto
+  let animTime = 0;
+  let revealTimers = [];
+  let catJumpLeft = 0;
+  let catJumpRight = 0;
+  let catJumpTop = 0;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    bgCanvas.width = Math.floor(width * dpr);
+    bgCanvas.height = Math.floor(height * dpr);
+    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  const HEART_PIXELS = [
+    ".11.11.",
+    "1221221",
+    "1222221",
+    "1222221",
+    ".12221.",
+    "..121..",
+    "...1..."
+  ];
+
+  function drawPixelHeart(ctx, cx, cy, size, fillColor, borderColor, alpha = 1) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const rows = HEART_PIXELS.length;
+    const cols = HEART_PIXELS[0].length;
+    const startX = Math.round(cx - (cols * size) / 2);
+    const startY = Math.round(cy - (rows * size) / 2);
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const ch = HEART_PIXELS[r][c];
+        if (ch === '.') continue;
+        ctx.fillStyle = ch === '1' ? borderColor : fillColor;
+        ctx.fillRect(startX + c * size, startY + r * size, size, size);
+      }
+    }
+    ctx.restore();
+  }
+
+  const PALETTES = [
+    { fill: '#ff8fb8', border: '#e05386' },
+    { fill: '#ffb3cf', border: '#e86898' },
+    { fill: '#ff6e9f', border: '#c93c6e' },
+    { fill: '#ffd1e3', border: '#eb7da6' }
+  ];
+
+  function spawnFloatingHeart(x, y, burst = false) {
+    const pal = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+    floatingHearts.push({
+      x: x !== undefined ? x : Math.random() * width,
+      y: y !== undefined ? y : height + 20,
+      vx: burst ? (Math.random() - 0.5) * 3.8 : (Math.random() - 0.5) * 0.7,
+      vy: burst ? -(1.8 + Math.random() * 3.4) : -(0.65 + Math.random() * 1.05),
+      size: burst ? (3 + Math.floor(Math.random() * 2)) : (2 + Math.floor(Math.random() * 2)),
+      wobbleOffset: Math.random() * Math.PI * 2,
+      wobbleSpeed: 0.02 + Math.random() * 0.025,
+      alpha: 0.92,
+      life: 0,
+      maxLife: burst ? 85 + Math.random() * 35 : 260 + Math.random() * 120,
+      fill: pal.fill,
+      border: pal.border
+    });
+  }
+
+  for (let i = 0; i < 18; i++) {
+    spawnFloatingHeart(Math.random() * width, Math.random() * height, false);
+  }
+
+  function updateAndDrawBackground() {
+    bgCtx.clearRect(0, 0, width, height);
+
+    if (Math.random() < 0.075 && floatingHearts.length < 55) {
+      spawnFloatingHeart(Math.random() * width, height + 16, false);
+    }
+
+    for (let i = floatingHearts.length - 1; i >= 0; i--) {
+      const h = floatingHearts[i];
+      h.life++;
+      h.x += h.vx + Math.sin(h.life * h.wobbleSpeed + h.wobbleOffset) * 0.45;
+      h.y += h.vy;
+
+      const progress = h.life / h.maxLife;
+      const fadeOut = progress > 0.72 ? Math.max(0, 1 - (progress - 0.72) / 0.28) : 1;
+      const drawAlpha = h.alpha * fadeOut;
+
+      drawPixelHeart(bgCtx, h.x, h.y, h.size, h.fill, h.border, drawAlpha);
+
+      if (h.life >= h.maxLife || h.y < -30) {
+        floatingHearts.splice(i, 1);
+      }
+    }
+  }
+
+  /* ===================== DIBUJO DE LAZOS PIXELADOS ===================== */
+  function drawPixelBow(canvas, ribbonFill, ribbonShade, ribbonOutline) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Colitas inferiores
+    ctx.fillStyle = ribbonOutline;
+    ctx.fillRect(7, 12, 4, 7);
+    ctx.fillRect(13, 12, 4, 7);
+    ctx.fillStyle = ribbonShade;
+    ctx.fillRect(8, 12, 2, 6);
+    ctx.fillRect(14, 12, 2, 6);
+
+    // Lazo izquierdo
+    ctx.fillStyle = ribbonOutline;
+    ctx.fillRect(2, 4, 8, 9);
+    ctx.fillStyle = ribbonFill;
+    ctx.fillRect(3, 5, 6, 7);
+    ctx.fillStyle = '#ffd9e8';
+    ctx.fillRect(4, 6, 2, 2);
+
+    // Lazo derecho
+    ctx.fillStyle = ribbonOutline;
+    ctx.fillRect(14, 4, 8, 9);
+    ctx.fillStyle = ribbonFill;
+    ctx.fillRect(15, 5, 6, 7);
+    ctx.fillStyle = '#ffd9e8';
+    ctx.fillRect(16, 6, 2, 2);
+
+    // Nudo central
+    ctx.fillStyle = ribbonOutline;
+    ctx.fillRect(9, 5, 6, 8);
+    ctx.fillStyle = ribbonShade;
+    ctx.fillRect(10, 6, 4, 6);
+    ctx.fillStyle = '#ffc2da';
+    ctx.fillRect(11, 7, 2, 2);
+  }
+
+  function initAllBows() {
+    drawPixelBow(document.getElementById('bowTL'), '#ff7aa8', '#e85689', '#8f244b');
+    drawPixelBow(document.getElementById('bowTR'), '#ff7aa8', '#e85689', '#8f244b');
+    drawPixelBow(document.getElementById('bowBL'), '#ff8db5', '#eb6394', '#962850');
+    drawPixelBow(document.getElementById('bowBR'), '#ff8db5', '#eb6394', '#962850');
+  }
+
+  /* ===================== DIBUJO DE GATITOS PIXELADOS ===================== */
+  function drawCutePixelCat(canvas, opts) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const {
+      fur = '#ffffff',
+      furShade = '#f7dce7',
+      outline = '#7a2847',
+      cheek = '#ff8ab5',
+      blink = false,
+      jumpY = 0,
+      hasBow = false,
+      bowColor = '#ff6b9e',
+      earPatch = null
+    } = opts;
+
+    const oy = Math.round(jumpY);
+
+    // Orejas triangulares pixeladas
+    ctx.fillStyle = outline;
+    ctx.fillRect(6, 3 + oy, 6, 6);
+    ctx.fillRect(20, 3 + oy, 6, 6);
+
+    ctx.fillStyle = earPatch || fur;
+    ctx.fillRect(7, 4 + oy, 4, 4);
+    ctx.fillRect(21, 4 + oy, 4, 4);
+
+    // Interior rosado de orejas
+    ctx.fillStyle = '#ff9ec2';
+    ctx.fillRect(8, 6 + oy, 2, 2);
+    ctx.fillRect(22, 6 + oy, 2, 2);
+
+    // Cabeza / cuerpo redondeado
+    ctx.fillStyle = outline;
+    ctx.fillRect(4, 7 + oy, 24, 14);
+    ctx.fillRect(6, 6 + oy, 20, 16);
+
+    ctx.fillStyle = fur;
+    ctx.fillRect(5, 8 + oy, 22, 12);
+    ctx.fillRect(7, 7 + oy, 18, 14);
+
+    // Sombra inferior suave
+    ctx.fillStyle = furShade;
+    ctx.fillRect(6, 17 + oy, 20, 3);
+
+    // Mancha opcional en oreja/ojo
+    if (earPatch) {
+      ctx.fillStyle = earPatch;
+      ctx.fillRect(20, 7 + oy, 6, 6);
+    }
+
+    // Lazito opcional en el gatito
+    if (hasBow) {
+      ctx.fillStyle = outline;
+      ctx.fillRect(13, 5 + oy, 6, 4);
+      ctx.fillStyle = bowColor;
+      ctx.fillRect(14, 6 + oy, 4, 2);
+    }
+
+    // Ojos
+    ctx.fillStyle = outline;
+    if (blink) {
+      ctx.fillRect(9, 13 + oy, 4, 1);
+      ctx.fillRect(19, 13 + oy, 4, 1);
+    } else {
+      ctx.fillRect(9, 11 + oy, 3, 4);
+      ctx.fillRect(20, 11 + oy, 3, 4);
+      // Brillo en los ojos
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(9, 11 + oy, 1, 2);
+      ctx.fillRect(20, 11 + oy, 1, 2);
+    }
+
+    // Mejillas rosadas
+    ctx.fillStyle = cheek;
+    ctx.fillRect(7, 14 + oy, 3, 2);
+    ctx.fillRect(22, 14 + oy, 3, 2);
+
+    // Naricita y boquita "w"
+    ctx.fillStyle = '#ff669c';
+    ctx.fillRect(15, 14 + oy, 2, 1);
+    ctx.fillStyle = outline;
+    ctx.fillRect(13, 15 + oy, 2, 1);
+    ctx.fillRect(17, 15 + oy, 2, 1);
+    ctx.fillRect(15, 15 + oy, 2, 1);
+
+    // Bigotitos
+    ctx.fillStyle = outline;
+    ctx.fillRect(2, 12 + oy, 3, 1);
+    ctx.fillRect(2, 15 + oy, 3, 1);
+    ctx.fillRect(27, 12 + oy, 3, 1);
+    ctx.fillRect(27, 15 + oy, 3, 1);
+  }
+
+  function updateCats(t) {
+    const blinkCycle = (t % 4.2) > 4.02;
+    const blinkAlt = ((t + 1.4) % 3.7) > 3.53;
+
+    if (catJumpTop > 0) catJumpTop = Math.max(0, catJumpTop - 0.65);
+    if (catJumpLeft > 0) catJumpLeft = Math.max(0, catJumpLeft - 0.65);
+    if (catJumpRight > 0) catJumpRight = Math.max(0, catJumpRight - 0.65);
+
+    const topOffset = -Math.abs(Math.sin(t * 2.2)) * 2.2 - catJumpTop;
+    const leftOffset = -Math.abs(Math.sin(t * 2.6 + 0.5)) * 2.5 - catJumpLeft;
+    const rightOffset = -Math.abs(Math.sin(t * 2.6 + 1.8)) * 2.5 - catJumpRight;
+
+    drawCutePixelCat(topCatCanvas, {
+      fur: '#fff9fb',
+      furShade: '#ffdbe8',
+      outline: '#7c2747',
+      cheek: '#ff85b3',
+      blink: blinkCycle,
+      jumpY: topOffset,
+      hasBow: true,
+      bowColor: '#ff5c96'
+    });
+
+    drawCutePixelCat(leftCatCanvas, {
+      fur: '#fff5f9',
+      furShade: '#ffd4e5',
+      outline: '#7c2747',
+      cheek: '#ff85b3',
+      blink: blinkAlt,
+      jumpY: leftOffset,
+      earPatch: '#ffc2d9'
+    });
+
+    drawCutePixelCat(rightCatCanvas, {
+      fur: '#ffeaf2',
+      furShade: '#ffc9de',
+      outline: '#7c2747',
+      cheek: '#ff7aa8',
+      blink: blinkCycle,
+      jumpY: rightOffset,
+      hasBow: true,
+      bowColor: '#ff70a6'
+    });
+  }
+
+  /* ===================== DIBUJO DEL SOBRE PIXELADO ===================== */
+  function drawEnvelope(progress) {
+    envCtx.clearRect(0, 0, envelopeCanvas.width, envelopeCanvas.height);
+
+    const x = 14;
+    const y = 24;
+    const w = 92;
+    const h = 58;
+    const border = '#9e2a54';
+    const bodyPink = '#ff9ec2';
+    const bodyShade = '#ff7da8';
+    const bodyLight = '#ffc2d9';
+
+    // Sombra base pixelada
+    envCtx.fillStyle = 'rgba(158, 42, 84, 0.16)';
+    envCtx.fillRect(x + 4, y + h, w - 4, 4);
+
+    // Cuerpo principal del sobre
+    envCtx.fillStyle = border;
+    envCtx.fillRect(x - 2, y - 2, w + 4, h + 4);
+
+    envCtx.fillStyle = bodyPink;
+    envCtx.fillRect(x, y, w, h);
+
+    // Franja inferior sombreada
+    envCtx.fillStyle = bodyShade;
+    envCtx.fillRect(x, y + h - 12, w, 12);
+
+    // Brillo superior izquierdo
+    envCtx.fillStyle = bodyLight;
+    envCtx.fillRect(x + 4, y + 4, w - 8, 5);
+
+    // Hoja interior asomándose cuando se abre
+    if (progress > 0.05) {
+      const lift = Math.min(18, progress * 22);
+      envCtx.fillStyle = border;
+      envCtx.fillRect(x + 10, y - lift - 2, w - 20, 22);
+      envCtx.fillStyle = '#fff9fb';
+      envCtx.fillRect(x + 12, y - lift, w - 24, 20);
+      drawPixelHeart(envCtx, x + w / 2, y - lift + 9, 2, '#ff6e9f', '#9e2a54', 1);
+    }
+
+    // Dobleces laterales y fondo del sobre cerrado
+    envCtx.fillStyle = '#f584ae';
+    envCtx.fillRect(x + 4, y + h - 18, 16, 4);
+    envCtx.fillRect(x + 8, y + h - 22, 16, 4);
+    envCtx.fillRect(x + w - 20, y + h - 18, 16, 4);
+    envCtx.fillRect(x + w - 24, y + h - 22, 16, 4);
+
+    // Solapa superior (se abre hacia arriba según progress)
+    if (progress < 0.7) {
+      const flapLift = Math.round(progress * 26);
+      const midX = x + w / 2;
+
+      for (let row = 0; row < 24; row++) {
+        const span = Math.max(2, Math.round((w / 2) * (1 - row / 25)));
+        const fy = y + row - flapLift;
+        envCtx.fillStyle = border;
+        envCtx.fillRect(midX - span - 2, fy, span * 2 + 4, 2);
+        envCtx.fillStyle = row < 6 ? bodyLight : '#ff91ba';
+        envCtx.fillRect(midX - span, fy, span * 2, 2);
+      }
+
+      // Sello de corazón en el centro de la solapa
+      if (progress < 0.35) {
+        drawPixelHeart(envCtx, midX, y + 18 - flapLift * 0.5, 2, '#ff5994', '#851e43', 1 - progress * 2.5);
+      }
+    }
+
+    // Dos mini lazos en las esquinas superiores del sobre
+    const tinyBowL = document.createElement('canvas');
+    tinyBowL.width = 24;
+    tinyBowL.height = 20;
+    drawPixelBow(tinyBowL, '#ff6b9e', '#e3497f', '#872146');
+    envCtx.drawImage(tinyBowL, x - 6, y - 10, 26, 21);
+
+    const tinyBowR = document.createElement('canvas');
+    tinyBowR.width = 24;
+    tinyBowR.height = 20;
+    drawPixelBow(tinyBowR, '#ff6b9e', '#e3497f', '#872146');
+    envCtx.drawImage(tinyBowR, x + w - 20, y - 10, 26, 21);
+  }
+
+  /* ===================== ANIMACIÓN DE MENSAJE LETRA POR LETRA ===================== */
+  function clearRevealTimers() {
+    revealTimers.forEach(id => clearTimeout(id));
+    revealTimers = [];
+  }
+
+  function spawnSparkleOnCard() {
+    const sp = document.createElement('span');
+    sp.className = 'sparkle-burst';
+    const symbols = ['✦', '♡', '✧', '♥'];
+    sp.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    const rect = letterCard.getBoundingClientRect();
+    const px = 28 + Math.random() * (rect.width - 56);
+    const py = 36 + Math.random() * (rect.height - 80);
+    sp.style.left = px + 'px';
+    sp.style.top = py + 'px';
+    letterCard.appendChild(sp);
+    setTimeout(() => sp.remove(), 780);
+  }
+
+  function playRomanticMessage() {
+    clearRevealTimers();
+    romanticMessageEl.innerHTML = '';
+
+    const chars = Array.from(MESSAGE_TEXT);
+    const spans = chars.map(ch => {
+      const span = document.createElement('span');
+      span.className = 'char-reveal';
+      span.textContent = ch === ' ' ? ' ' : ch;
+      romanticMessageEl.appendChild(span);
+      return span;
+    });
+
+    let delay = 180;
+    spans.forEach((span, idx) => {
+      const ch = chars[idx];
+      const step = ch === ' ' ? 26 : (ch === ',' ? 120 : 42);
+      delay += step;
+
+      const tId = setTimeout(() => {
+        span.classList.add('visible');
+        if (idx % 7 === 0) {
+          spawnSparkleOnCard();
+        }
+      }, delay);
+      revealTimers.push(tId);
+    });
+  }
+
+  function openLetter() {
+    if (isOpened) return;
+    isOpened = true;
+
+    const rect = envelopeWrapper.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    for (let i = 0; i < 20; i++) {
+      spawnFloatingHeart(cx, cy, true);
+    }
+
+    const start = performance.now();
+    const duration = 420;
+
+    function animateFlap(now) {
+      const p = Math.min(1, (now - start) / duration);
+      flapProgress = 1 - Math.pow(1 - p, 3);
+      if (p < 1) {
+        requestAnimationFrame(animateFlap);
+      }
+    }
+    requestAnimationFrame(animateFlap);
+
+    setTimeout(() => {
+      envelopeWrapper.classList.add('hidden');
+      letterScreen.classList.add('active');
+      playRomanticMessage();
+      for (let i = 0; i < 14; i++) {
+        setTimeout(() => spawnFloatingHeart(Math.random() * width, height * 0.75, true), i * 45);
+      }
+    }, 340);
+  }
+
+  function resetEnvelope() {
+    clearRevealTimers();
+    isOpened = false;
+    flapProgress = 0;
+    romanticMessageEl.innerHTML = '';
+    letterScreen.classList.remove('active');
+    setTimeout(() => {
+      envelopeWrapper.classList.remove('hidden');
+    }, 220);
+  }
+
+  envelopeWrapper.addEventListener('click', openLetter);
+  openButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openLetter();
+  });
+  envelopeWrapper.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openLetter();
+    }
+  });
+
+  heartsBtn.addEventListener('click', () => {
+    const rect = letterCard.getBoundingClientRect();
+    for (let i = 0; i < 18; i++) {
+      spawnFloatingHeart(
+        rect.left + Math.random() * rect.width,
+        rect.top + Math.random() * rect.height,
+        true
+      );
+    }
+    spawnSparkleOnCard();
+    spawnSparkleOnCard();
+  });
+
+  replayBtn.addEventListener('click', resetEnvelope);
+
+  topCatCanvas.parentElement.addEventListener('click', () => {
+    catJumpTop = 7;
+    spawnSparkleOnCard();
+  });
+  leftCatCanvas.addEventListener('click', () => {
+    catJumpLeft = 7;
+    const r = leftCatCanvas.getBoundingClientRect();
+    for (let i = 0; i < 6; i++) spawnFloatingHeart(r.left + r.width / 2, r.top, true);
+  });
+  rightCatCanvas.addEventListener('click', () => {
+    catJumpRight = 7;
+    const r = rightCatCanvas.getBoundingClientRect();
+    for (let i = 0; i < 6; i++) spawnFloatingHeart(r.left + r.width / 2, r.top, true);
+  });
+
+  initAllBows();
+
+  let lastFrame = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+    animTime += dt;
+
+    updateAndDrawBackground();
+    drawEnvelope(flapProgress);
+    updateCats(animTime);
+
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
